@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCM — Controle de Manutenção</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:       #0c1f3f;
+      --navy-mid:   #143260;
+      --blue:       #1a5fa8;
+      --blue-light: #dbeafe;
+      --accent:     #f59e0b;
+      --green:      #059669;
+      --green-light:#dcfce7;
+      --red:        #dc2626;
+      --red-light:  #fee2e2;
+      --amber-light:#fef3c7;
+      --amber-dark: #92400e;
+      --bg:         #f0f4f8;
+      --surface:    #ffffff;
+      --surface2:   #f7f9fc;
+      --border:     #e2e8f0;
+      --text:       #0f172a;
+      --muted:      #64748b;
+      --radius-sm:  6px;
+      --radius-md:  10px;
+      --radius-lg:  14px;
+    }
+
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* ── SIDEBAR ── */
+    .layout { display: flex; min-height: 100vh; }
+    .sidebar { width: 220px; min-width: 220px; background: var(--navy); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    .sidebar-logo { padding: 22px 20px 16px; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .sidebar-logo h1 { font-size: 16px; font-weight: 600; color: #fff; letter-spacing: .3px; }
+    .sidebar-logo p { font-size: 11px; color: rgba(255,255,255,.45); margin-top: 3px; line-height: 1.4; }
+    .nav { padding: 12px 0; flex: 1; }
+    .nav-label { font-size: 10px; font-weight: 500; color: rgba(255,255,255,.3); text-transform: uppercase; letter-spacing: 1px; padding: 12px 20px 4px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 20px; font-size: 13px; color: rgba(255,255,255,.6); cursor: pointer; border: none; background: none; width: 100%; text-align: left; border-left: 3px solid transparent; transition: all .15s; }
+    .nav-item:hover { color: #fff; background: rgba(255,255,255,.06); }
+    .nav-item.active { color: #fff; background: rgba(26,95,168,.35); border-left-color: var(--accent); font-weight: 500; }
+    .nav-item i { font-size: 16px; opacity: .85; }
+    .nav-item.admin-btn { color: rgba(245,158,11,.7); border-top: 1px solid rgba(255,255,255,.08); margin-top: 4px; }
+    .nav-item.admin-btn:hover { color: var(--accent); background: rgba(245,158,11,.1); }
+    .nav-item.admin-btn.active { background: rgba(245,158,11,.2); border-left-color: var(--accent); color: var(--accent); }
+    .sidebar-footer { padding: 14px 20px; border-top: 1px solid rgba(255,255,255,.08); font-size: 11px; color: rgba(255,255,255,.3); }
+
+    /* ── MAIN ── */
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+    .topbar-title { font-size: 15px; font-weight: 600; color: var(--text); }
+    .topbar-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+    .topbar-badge { background: var(--blue-light); color: var(--blue); font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: 20px; display: flex; align-items: center; gap: 5px; }
+
+    /* ── PANELS ── */
+    .panel { display: none; padding: 24px 28px; animation: fadeIn .2s ease; }
+    .panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ── SECTION TITLE ── */
+    .section-title { font-size: 13px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+    .section-title i { color: var(--blue); font-size: 15px; }
+
+    /* ── METRIC GRID ── */
+    .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 22px; }
+    .metric-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px 16px; transition: box-shadow .15s; }
+    .metric-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+    .metric-icon { font-size: 18px; margin-bottom: 8px; }
+    .metric-label { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .metric-value { font-size: 26px; font-weight: 600; margin-top: 2px; }
+    .metric-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .metric-card.ok .metric-value { color: var(--green); }
+    .metric-card.warn .metric-value { color: var(--accent); }
+    .metric-card.danger .metric-value { color: var(--red); }
+    .metric-card.info .metric-value { color: var(--blue); }
+
+    /* ── CHART GRID ── */
+    .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+    .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; }
+    .chart-title { font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; display: flex; align-items: center; gap: 5px; }
+    .chart-title i { color: var(--blue); font-size: 14px; }
+    .chart-legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; font-size: 11px; color: var(--muted); }
+    .legend-dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+
+    /* ── TABLE ── */
+    .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; overflow-x: auto; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 600px; }
+    .data-table th { text-align: left; padding: 10px 14px; font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px solid var(--border); background: var(--surface2); white-space: nowrap; }
+    .data-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tr:hover td { background: var(--surface2); }
+
+    /* ── BADGES ── */
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+    .badge-green  { background: var(--green-light); color: #166534; }
+    .badge-amber  { background: var(--amber-light); color: var(--amber-dark); }
+    .badge-red    { background: var(--red-light);   color: #991b1b; }
+    .badge-blue   { background: var(--blue-light);  color: #1e40af; }
+    .badge-gray   { background: #f1f5f9; color: var(--muted); }
+
+    /* ── FILTERS ── */
+    .filters { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .filter-btn { padding: 6px 14px; font-size: 12px; font-family: inherit; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); color: var(--muted); cursor: pointer; transition: all .15s; display: flex; align-items: center; gap: 5px; }
+    .filter-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .filter-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+    /* ── KPI BARS ── */
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+    .kpi-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px 16px; }
+    .kpi-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+    .kpi-name { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 17px; font-weight: 600; }
+    .kpi-bar-bg { height: 5px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+    .kpi-bar { height: 100%; border-radius: 3px; }
+    .kpi-footer { display: flex; justify-content: space-between; margin-top: 5px; font-size: 10px; color: var(--muted); }
+
+    /* ── CALENDAR ── */
+    .cal-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; overflow-x: auto; }
+    .cal-grid { min-width: 780px; }
+    .cal-row { display: grid; grid-template-columns: 160px 65px 80px repeat(12, 1fr); gap: 1px; background: var(--border); }
+    .cal-row:first-child { background: transparent; }
+    .cal-cell { padding: 7px 5px; font-size: 11px; text-align: center; background: var(--surface); }
+    .cal-cell.head { background: var(--surface2); font-weight: 500; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+    .cal-cell.eq { text-align: left; padding-left: 12px; color: var(--text); font-weight: 500; font-size: 12px; }
+    .cal-cell.tag { color: var(--muted); font-family: 'DM Mono', monospace; font-size: 10px; }
+    .cal-cell.freq { color: var(--muted); font-size: 10px; }
+    .cal-cell.done { background: var(--green-light); color: #166534; font-weight: 500; }
+    .cal-cell.plan { background: #eff6ff; color: #1e40af; }
+    .cal-cell.empty { background: var(--surface2); }
+    .cal-legend { display: flex; gap: 16px; font-size: 11px; color: var(--muted); margin-bottom: 12px; }
+    .cal-leg-dot { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+
+    /* ── STOCK TOTALS ── */
+    .total-row { text-align: right; font-size: 13px; font-weight: 500; padding: 12px 0 0; color: var(--text); }
+    .total-row span { color: var(--blue); }
+
+    /* ── ALERT BANNER ── */
+    .alert-banner { background: #fff7ed; border: 1px solid #fed7aa; border-radius: var(--radius-md); padding: 12px 16px; font-size: 13px; color: #9a3412; margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+    .alert-banner i { font-size: 17px; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .chart-row { grid-template-columns: 1fr; }
+      .kpi-grid  { grid-template-columns: 1fr; }
+      .metric-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* ══════════════════════════════════════
+       ADMIN PANEL STYLES
+    ══════════════════════════════════════ */
+    #panel-admin { padding: 24px 28px; }
+
+    .admin-header {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 100%);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .admin-header h2 { font-size: 16px; font-weight: 600; }
+    .admin-header p { font-size: 12px; color: rgba(255,255,255,.55); margin-top: 4px; }
+    .admin-header-badge { background: rgba(245,158,11,.2); color: var(--accent); border: 1px solid rgba(245,158,11,.3); border-radius: 20px; padding: 5px 12px; font-size: 12px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+
+    .admin-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+    .admin-tab { padding: 8px 16px; font-size: 13px; font-family: inherit; border: none; background: none; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .15s; display: flex; align-items: center; gap: 6px; }
+    .admin-tab:hover { color: var(--blue); }
+    .admin-tab.active { color: var(--blue); border-bottom-color: var(--blue); font-weight: 500; }
+    .admin-tab i { font-size: 15px; }
+
+    .admin-section { display: none; }
+    .admin-section.active { display: block; }
+
+    /* ADMIN FORM CARD */
+    .admin-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 20px; margin-bottom: 16px; }
+    .admin-card-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 16px; display: flex; align-items: center; gap: 6px; }
+    .admin-card-title i { color: var(--blue); }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-label { font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+    .form-input { padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-family: inherit; font-size: 13px; color: var(--text); background: var(--surface); transition: border-color .15s; }
+    .form-input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(26,95,168,.1); }
+    select.form-input { cursor: pointer; }
+
+    .btn { padding: 8px 16px; border-radius: var(--radius-sm); font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 6px; transition: all .15s; }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: #154e8a; }
+    .btn-success { background: var(--green); color: #fff; }
+    .btn-success:hover { background: #047857; }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: var(--border); }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+    .btn-row { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+
+    /* EDITABLE TABLE */
+    .admin-table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; overflow-x: auto; margin-bottom: 16px; }
+    .admin-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .admin-table th { text-align: left; padding: 10px 12px; font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px solid var(--border); background: var(--surface2); white-space: nowrap; }
+    .admin-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .admin-table tr:last-child td { border-bottom: none; }
+    .admin-table tr:hover td { background: #fafbfc; }
+    .admin-table input, .admin-table select { padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; font-family: inherit; width: 100%; min-width: 80px; }
+    .admin-table input:focus, .admin-table select:focus { outline: none; border-color: var(--blue); }
+    .admin-table .actions { display: flex; gap: 4px; }
+
+    .toast { position: fixed; bottom: 24px; right: 24px; background: #1e293b; color: #fff; padding: 12px 18px; border-radius: var(--radius-md); font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.2); z-index: 1000; transform: translateY(80px); opacity: 0; transition: all .3s ease; pointer-events: none; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast i { font-size: 16px; color: #4ade80; }
+
+    .info-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: var(--radius-md); padding: 12px 16px; font-size: 12px; color: #1e40af; margin-bottom: 16px; display: flex; align-items: flex-start; gap: 8px; }
+    .info-box i { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <h1><i class="ti ti-tool" style="margin-right:6px;"></i>PCM</h1>
+      <p>Planejamento e Controle<br>de Manutenção</p>
+    </div>
+
+    <div class="nav">
+      <div class="nav-label">Visão Geral</div>
+      <button class="nav-item active" onclick="switchPanel('dashboard', this)">
+        <i class="ti ti-layout-dashboard"></i> Dashboard
+      </button>
+
+      <div class="nav-label">Gestão</div>
+      <button class="nav-item" onclick="switchPanel('os', this)">
+        <i class="ti ti-clipboard-list"></i> Ordens de Serviço
+      </button>
+      <button class="nav-item" onclick="switchPanel('preventivo', this)">
+        <i class="ti ti-calendar-event"></i> Plano Preventivo
+      </button>
+      <button class="nav-item" onclick="switchPanel('equipamentos', this)">
+        <i class="ti ti-settings-2"></i> Equipamentos
+      </button>
+
+      <div class="nav-label">Análise</div>
+      <button class="nav-item" onclick="switchPanel('kpi', this)">
+        <i class="ti ti-chart-bar"></i> Indicadores KPI
+      </button>
+      <button class="nav-item" onclick="switchPanel('custos', this)">
+        <i class="ti ti-coin"></i> Custos
+      </button>
+      <button class="nav-item" onclick="switchPanel('estoque', this)">
+        <i class="ti ti-package"></i> Estoque
+      </button>
+
+      <div class="nav-label">Administração</div>
+      <button class="nav-item admin-btn" onclick="switchPanel('admin', this)">
+        <i class="ti ti-pencil"></i> Editar Dados
+      </button>
+    </div>
+
+    <div class="sidebar-footer" id="sidebar-footer">
+      <i class="ti ti-calendar" style="margin-right:4px;"></i>Atualizado: <span id="last-update">08/05/2026</span>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div>
+        <div class="topbar-title" id="topbar-title">Dashboard Executivo</div>
+        <div class="topbar-sub" id="topbar-sub">Unidade Industrial — Jan–Fev 2025</div>
+      </div>
+      <div class="topbar-badge">
+        <i class="ti ti-circle-filled" style="font-size:8px;color:#10b981;"></i>
+        Sistema ativo
+      </div>
+    </header>
+
+    <!-- ═══ DASHBOARD ═══ -->
+    <div id="panel-dashboard" class="panel active">
+      <div class="metric-grid">
+        <div class="metric-card info">
+          <div class="metric-icon" style="color:var(--blue);">📋</div>
+          <div class="metric-label">Total OS</div>
+          <div class="metric-value" id="dash-total-os">60</div>
+          <div class="metric-sub" id="dash-total-os-sub">Jan–Fev 2025</div>
+        </div>
+        <div class="metric-card ok">
+          <div class="metric-icon" style="color:var(--green);">✅</div>
+          <div class="metric-label">Concluídas</div>
+          <div class="metric-value" id="dash-concluidas">55</div>
+          <div class="metric-sub" id="dash-concluidas-sub">91,7% do total</div>
+        </div>
+        <div class="metric-card warn">
+          <div class="metric-icon" style="color:var(--accent);">🔄</div>
+          <div class="metric-label">Em Andamento</div>
+          <div class="metric-value" id="dash-andamento">3</div>
+          <div class="metric-sub" id="dash-andamento-sub">5% do total</div>
+        </div>
+        <div class="metric-card danger">
+          <div class="metric-icon" style="color:var(--red);">🚨</div>
+          <div class="metric-label">Emergências</div>
+          <div class="metric-value" id="dash-emergencias">1</div>
+          <div class="metric-sub" id="dash-emergencias-sub">ME-08 — Parado</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon" style="color:var(--muted);">⚙️</div>
+          <div class="metric-label">Equipamentos</div>
+          <div class="metric-value" style="color:var(--text);" id="dash-equipamentos">15</div>
+          <div class="metric-sub">Ativos cadastrados</div>
+        </div>
+        <div class="metric-card warn">
+          <div class="metric-icon" style="color:var(--accent);">📋</div>
+          <div class="metric-label">Backlog OS</div>
+          <div class="metric-value" id="dash-backlog">18</div>
+          <div class="metric-sub" id="dash-backlog-sub">Meta: ≤ 15</div>
+        </div>
+        <div class="metric-card ok">
+          <div class="metric-icon" style="color:var(--green);">⏱️</div>
+          <div class="metric-label">MTBF</div>
+          <div class="metric-value" id="dash-mtbf">312h</div>
+          <div class="metric-sub" id="dash-mtbf-sub">Meta: ≥ 300h ✓</div>
+        </div>
+        <div class="metric-card ok">
+          <div class="metric-icon" style="color:var(--green);">🔧</div>
+          <div class="metric-label">MTTR</div>
+          <div class="metric-value" id="dash-mttr">3,8h</div>
+          <div class="metric-sub" id="dash-mttr-sub">Meta: ≤ 4h ✓</div>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div class="chart-card">
+          <div class="chart-title"><i class="ti ti-chart-pie"></i> Tipo de OS</div>
+          <div class="chart-legend" id="legend-tipo"></div>
+          <div style="position:relative;height:200px;"><canvas id="chartTipo"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title"><i class="ti ti-building-factory"></i> OS por Área</div>
+          <div class="chart-legend" id="legend-area"></div>
+          <div style="position:relative;height:200px;"><canvas id="chartArea"></canvas></div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title"><i class="ti ti-trending-up"></i> Evolução mensal — OS abertas vs concluídas</div>
+        <div class="chart-legend">
+          <span><span class="legend-dot" style="background:#1a5fa8;"></span>OS Abertas</span>
+          <span><span class="legend-dot" style="background:#10b981;"></span>OS Concluídas</span>
+        </div>
+        <div style="position:relative;height:190px;"><canvas id="chartEvolucao"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ═══ ORDENS DE SERVIÇO ═══ -->
+    <div id="panel-os" class="panel">
+      <div class="section-title"><i class="ti ti-clipboard-list"></i> Ordens de Serviço</div>
+      <div class="filters" id="os-filters">
+        <button class="filter-btn active" onclick="filterOS(this,'all')"><i class="ti ti-list"></i> Todas</button>
+        <button class="filter-btn" onclick="filterOS(this,'concluida')"><i class="ti ti-check"></i> Concluídas</button>
+        <button class="filter-btn" onclick="filterOS(this,'andamento')"><i class="ti ti-refresh"></i> Em Andamento</button>
+        <button class="filter-btn" onclick="filterOS(this,'aguardando')"><i class="ti ti-clock"></i> Aguardando</button>
+        <button class="filter-btn" onclick="filterOS(this,'emergencia')"><i class="ti ti-alert-triangle"></i> Emergência</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="osTable">
+          <thead>
+            <tr>
+              <th>Nº OS</th><th>Tipo</th><th>Prioridade</th><th>Equipamento</th><th>TAG</th>
+              <th>Área</th><th>Executante</th><th>Especialidade</th><th>HH Prev.</th><th>HH Real</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="os-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══ INDICADORES KPI ═══ -->
+    <div id="panel-kpi" class="panel">
+      <div class="section-title"><i class="ti ti-chart-bar"></i> Indicadores de Performance — KPIs</div>
+      <div class="kpi-grid" id="kpi-grid"></div>
+      <div class="chart-card">
+        <div class="chart-title"><i class="ti ti-chart-bar"></i> Evolução de HH Previsto vs Real</div>
+        <div class="chart-legend">
+          <span><span class="legend-dot" style="background:#1a5fa8;"></span>HH Previsto</span>
+          <span><span class="legend-dot" style="background:#f59e0b;"></span>HH Real</span>
+        </div>
+        <div style="position:relative;height:200px;"><canvas id="chartHH"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ═══ EQUIPAMENTOS ═══ -->
+    <div id="panel-equipamentos" class="panel">
+      <div class="section-title"><i class="ti ti-settings-2"></i> Cadastro de Equipamentos</div>
+      <div class="metric-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:18px;">
+        <div class="metric-card ok"><div class="metric-label">Operando</div><div class="metric-value" id="eq-operando">0</div></div>
+        <div class="metric-card warn"><div class="metric-label">Em Manutenção</div><div class="metric-value" id="eq-manutencao">0</div></div>
+        <div class="metric-card danger"><div class="metric-label">Parado</div><div class="metric-value" id="eq-parado">0</div></div>
+        <div class="metric-card info"><div class="metric-label">Stand-by</div><div class="metric-value" id="eq-standby">0</div></div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>TAG</th><th>Descrição</th><th>Área</th><th>Fabricante</th><th>Modelo</th><th>Ano</th><th>Criticidade</th><th>Custo Rep. R$</th><th>Status</th></tr>
+          </thead>
+          <tbody id="eq-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══ PLANO PREVENTIVO ═══ -->
+    <div id="panel-preventivo" class="panel">
+      <div class="section-title"><i class="ti ti-calendar-event"></i> Plano Mestre de Manutenção Preventiva</div>
+      <div class="cal-legend">
+        <span><span class="cal-leg-dot" style="background:var(--green-light);"></span>Concluída</span>
+        <span><span class="cal-leg-dot" style="background:#eff6ff;"></span>Programada</span>
+        <span><span class="cal-leg-dot" style="background:var(--surface2);"></span>Não aplicável</span>
+      </div>
+      <div class="cal-wrap">
+        <div class="cal-grid" id="cal-grid"></div>
+      </div>
+    </div>
+
+    <!-- ═══ CUSTOS ═══ -->
+    <div id="panel-custos" class="panel">
+      <div class="section-title"><i class="ti ti-coin"></i> Controle de Custos</div>
+      <div class="metric-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px;" id="custo-metricas"></div>
+      <div class="table-wrap" style="margin-bottom:18px;">
+        <table class="data-table">
+          <thead>
+            <tr><th>OS</th><th>Equipamento</th><th>Área</th><th>Tipo</th><th>M.O. R$</th><th>Material R$</th><th>Terceiros R$</th><th>Outros R$</th><th>Total R$</th><th>Orç. R$</th><th>Variação R$</th><th>Situação</th></tr>
+          </thead>
+          <tbody id="custo-tbody"></tbody>
+        </table>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title"><i class="ti ti-chart-bar"></i> Composição de custos por OS (R$)</div>
+        <div class="chart-legend">
+          <span><span class="legend-dot" style="background:#1a5fa8;"></span>Mão de Obra</span>
+          <span><span class="legend-dot" style="background:#f59e0b;"></span>Material</span>
+          <span><span class="legend-dot" style="background:#ef4444;"></span>Terceiros</span>
+          <span><span class="legend-dot" style="background:#8b5cf6;"></span>Outros</span>
+        </div>
+        <div style="position:relative;height:220px;"><canvas id="chartCustos"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ═══ ESTOQUE ═══ -->
+    <div id="panel-estoque" class="panel">
+      <div class="section-title"><i class="ti ti-package"></i> Controle de Estoque — Almoxarifado de Manutenção</div>
+      <div class="alert-banner" id="estoque-alert"><i class="ti ti-alert-triangle"></i><span id="estoque-alert-text"></span></div>
+      <div class="metric-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:18px;">
+        <div class="metric-card ok"><div class="metric-label">Itens em estoque OK</div><div class="metric-value" id="est-ok">0</div></div>
+        <div class="metric-card warn"><div class="metric-label">Ponto de pedido</div><div class="metric-value" id="est-ponto">0</div></div>
+        <div class="metric-card danger"><div class="metric-label">Abaixo do mínimo</div><div class="metric-value" id="est-baixo">0</div><div class="metric-sub">Reposição urgente</div></div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Código</th><th>Descrição</th><th>Categoria</th><th>Un.</th><th>Qtd Atual</th><th>Mín</th><th>Máx</th><th>Vlr. Unit.</th><th>Vlr. Total</th><th>Fornecedor</th><th>Lead (dias)</th><th>Status</th></tr>
+          </thead>
+          <tbody id="est-tbody"></tbody>
+        </table>
+      </div>
+      <div class="total-row">Valor total do estoque: <span id="est-total">R$ 0,00</span></div>
+    </div>
+
+    <!-- ═══ ADMIN PANEL ═══ -->
+    <div id="panel-admin" class="panel">
+      <div class="admin-header">
+        <div>
+          <h2><i class="ti ti-pencil" style="margin-right:6px;"></i>Painel de Edição de Dados</h2>
+          <p>Atualize todas as informações do sistema sem precisar editar o código</p>
+        </div>
+        <div class="admin-header-badge"><i class="ti ti-lock-open"></i> Modo Edição</div>
+      </div>
+
+      <div class="admin-tabs">
+        <button class="admin-tab active" onclick="switchAdminTab('geral', this)"><i class="ti ti-layout-dashboard"></i> Dashboard</button>
+        <button class="admin-tab" onclick="switchAdminTab('os-admin', this)"><i class="ti ti-clipboard-list"></i> Ordens de Serviço</button>
+        <button class="admin-tab" onclick="switchAdminTab('eq-admin', this)"><i class="ti ti-settings-2"></i> Equipamentos</button>
+        <button class="admin-tab" onclick="switchAdminTab('kpi-admin', this)"><i class="ti ti-chart-bar"></i> KPIs</button>
+        <button class="admin-tab" onclick="switchAdminTab('custo-admin', this)"><i class="ti ti-coin"></i> Custos</button>
+        <button class="admin-tab" onclick="switchAdminTab('est-admin', this)"><i class="ti ti-package"></i> Estoque</button>
+        <button class="admin-tab" onclick="switchAdminTab('prev-admin', this)"><i class="ti ti-calendar-event"></i> Preventivo</button>
+      </div>
+
+      <!-- GERAL -->
+      <div class="admin-section active" id="admin-geral">
+        <div class="info-box"><i class="ti ti-info-circle"></i> Edite os dados do cabeçalho e dos cards de resumo que aparecem no Dashboard principal.</div>
+        <div class="admin-card">
+          <div class="admin-card-title"><i class="ti ti-calendar"></i> Período e Data</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Data da última atualização</label>
+              <input type="text" class="form-input" id="g-data" placeholder="ex: 08/05/2026">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Período (subtítulo topbar)</label>
+              <input type="text" class="form-input" id="g-periodo" placeholder="ex: Jan–Fev 2025">
+            </div>
+          </div>
+        </div>
+        <div class="admin-card">
+          <div class="admin-card-title"><i class="ti ti-layout-dashboard"></i> Cards do Dashboard</div>
+          <div class="form-grid">
+            <div class="form-group"><label class="form-label">Total OS</label><input type="text" class="form-input" id="g-total-os"></div>
+            <div class="form-group"><label class="form-label">Sub Total OS</label><input type="text" class="form-input" id="g-total-os-sub" placeholder="ex: Jan–Fev 2025"></div>
+            <div class="form-group"><label class="form-label">Concluídas</label><input type="text" class="form-input" id="g-concluidas"></div>
+            <div class="form-group"><label class="form-label">Sub Concluídas</label><input type="text" class="form-input" id="g-concluidas-sub"></div>
+            <div class="form-group"><label class="form-label">Em Andamento</label><input type="text" class="form-input" id="g-andamento"></div>
+            <div class="form-group"><label class="form-label">Sub Andamento</label><input type="text" class="form-input" id="g-andamento-sub"></div>
+            <div class="form-group"><label class="form-label">Emergências</label><input type="text" class="form-input" id="g-emergencias"></div>
+            <div class="form-group"><label class="form-label">Sub Emergências</label><input type="text" class="form-input" id="g-emergencias-sub"></div>
+            <div class="form-group"><label class="form-label">Backlog OS</label><input type="text" class="form-input" id="g-backlog"></div>
+            <div class="form-group"><label class="form-label">Sub Backlog</label><input type="text" class="form-input" id="g-backlog-sub"></div>
+            <div class="form-group"><label class="form-label">MTBF</label><input type="text" class="form-input" id="g-mtbf"></div>
+            <div class="form-group"><label class="form-label">Sub MTBF</label><input type="text" class="form-input" id="g-mtbf-sub"></div>
+            <div class="form-group"><label class="form-label">MTTR</label><input type="text" class="form-input" id="g-mttr"></div>
+            <div class="form-group"><label class="form-label">Sub MTTR</label><input type="text" class="form-input" id="g-mttr-sub"></div>
+          </div>
+        </div>
+        <div class="admin-card">
+          <div class="admin-card-title"><i class="ti ti-chart-pie"></i> Gráfico Tipo de OS (valores)</div>
+          <div class="form-grid">
+            <div class="form-group"><label class="form-label">Corretiva</label><input type="number" class="form-input" id="g-tipo-corretiva"></div>
+            <div class="form-group"><label class="form-label">Preventiva</label><input type="number" class="form-input" id="g-tipo-preventiva"></div>
+            <div class="form-group"><label class="form-label">Preditiva</label><input type="number" class="form-input" id="g-tipo-preditiva"></div>
+            <div class="form-group"><label class="form-label">Melhoria</label><input type="number" class="form-input" id="g-tipo-melhoria"></div>
+          </div>
+        </div>
+        <div class="admin-card">
+          <div class="admin-card-title"><i class="ti ti-trending-up"></i> Gráfico Evolução Mensal</div>
+          <div class="info-box" style="margin-bottom:12px;"><i class="ti ti-info-circle"></i>Separe os valores por vírgula. Ex: 28,32,35 (um valor por mês)</div>
+          <div class="form-grid">
+            <div class="form-group"><label class="form-label">Meses (ex: Janeiro,Fevereiro)</label><input type="text" class="form-input" id="g-ev-meses"></div>
+            <div class="form-group"><label class="form-label">OS Abertas (por mês)</label><input type="text" class="form-input" id="g-ev-abertas"></div>
+            <div class="form-group"><label class="form-label">OS Concluídas (por mês)</label><input type="text" class="form-input" id="g-ev-concluidas"></div>
+            <div class="form-group"><label class="form-label">Meses HH (ex: Janeiro,Fevereiro)</label><input type="text" class="form-input" id="g-hh-meses"></div>
+            <div class="form-group"><label class="form-label">HH Previsto (por mês)</label><input type="text" class="form-input" id="g-hh-prev"></div>
+            <div class="form-group"><label class="form-label">HH Real (por mês)</label><input type="text" class="form-input" id="g-hh-real"></div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="salvarGeral()"><i class="ti ti-check"></i> Aplicar Alterações</button>
+        </div>
+      </div>
+
+      <!-- OS ADMIN -->
+      <div class="admin-section" id="admin-os-admin">
+        <div class="info-box"><i class="ti ti-info-circle"></i>Edite os campos diretamente na tabela. Clique em "Remover" para excluir uma OS. Use "Adicionar OS" para inserir uma nova.</div>
+        <div class="admin-table-wrap">
+          <table class="admin-table" id="admin-os-table">
+            <thead>
+              <tr><th>Nº OS</th><th>Tipo</th><th>Prioridade</th><th>Equipamento</th><th>TAG</th><th>Área</th><th>Executante</th><th>Especialidade</th><th>HH Prev.</th><th>HH Real</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody id="admin-os-tbody"></tbody>
+          </table>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-success" onclick="addOS()"><i class="ti ti-plus"></i> Adicionar OS</button>
+          <button class="btn btn-primary" onclick="salvarOS()"><i class="ti ti-check"></i> Aplicar Alterações</button>
+        </div>
+      </div>
+
+      <!-- EQUIPAMENTOS ADMIN -->
+      <div class="admin-section" id="admin-eq-admin">
+        <div class="info-box"><i class="ti ti-info-circle"></i>Edite os dados de cada equipamento. Clique em "Adicionar" para cadastrar um novo ativo.</div>
+        <div class="admin-table-wrap">
+          <table class="admin-table" id="admin-eq-table">
+            <thead>
+              <tr><th>TAG</th><th>Descrição</th><th>Área</th><th>Fabricante</th><th>Modelo</th><th>Ano</th><th>Criticidade</th><th>Custo Rep. R$</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody id="admin-eq-tbody"></tbody>
+          </table>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-success" onclick="addEq()"><i class="ti ti-plus"></i> Adicionar Equipamento</button>
+          <button class="btn btn-primary" onclick="salvarEq()"><i class="ti ti-check"></i> Aplicar Alterações</button>
+        </div>
+      </div>
+
+      <!-- KPI ADMIN -->
+      <div class="admin-section" id="admin-kpi-admin">
+        <div class="info-box"><i class="ti ti-info-circle"></i>Atualize os valores dos indicadores KPI. O sistema calculará automaticamente as barras e status.</div>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead><tr><th>Indicador</th><th>Valor Atual</th><th>Meta</th><th>Cor</th><th>Nota de rodapé</th></tr></thead>
+            <tbody id="admin-kpi-tbody"></tbody>
+          </table>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="salvarKPI()"><i class="ti ti-check"></i> Aplicar Alterações</button>
+        </div>
+      </div>
+
+      <!-- CUSTO ADMIN -->
+      <div class="admin-section" id="admin-custo-admin">
+        <div class="info-box"><i class="ti ti-info-circle"></i>Edite os custos de cada OS. Os totais são calculados automaticamente.</div>
+        <div class="admin-table-wrap">
+          <table class="admin-table" id="admin-custo-table">
+            <thead><tr><th>OS</th><th>Equipamento</th><th>Área</th><th>Tipo</th><th>M.O. R$</th><th>Material R$</th><th>Terceiros R$</th><th>Outros R$</th><th>Orç. R$</th><th></th></tr></thead>
+            <tbody id="admin-custo-tbody"></tbody>
+          </table>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-success" onclick="addCusto()"><i class="ti ti-plus"></i> Adicionar OS</button>
+          <button class="btn btn-primary" onclick="salvarCusto()"><i class="ti ti-check"></i> Aplicar Alterações</button>
+        </div>
+      </div>
+
+      <!-- ESTOQUE ADMIN -->
+      <div class="admin-section" id="admin-est-admin">
+        <div class="info-box"><i class="ti ti-info-circle"></i>Edite os itens do estoque. Status é calculado automaticamente comparando Qtd Atual com Min/Max.</div>
+        <div class="admin-table-wrap">
+          <table class="admin-table" id="admin-est-table">
+            <thead><tr><th>Código</th><th>Descrição</th><th>Categoria</th><th>Un.</th><th>Qtd Atual</th><th>Mín</th><th>Máx</th><th>Vlr. Unit. R$</th><th>Fornecedor</th><th>Lead (dias)</th><th></th></tr></thead>
+            <tbody id="admin-est-tbody"></tbody>
+          </table>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-success" onclick="addEst()"><i class="ti ti-plus"></i> Adicionar Item</button>
+          <button class="btn btn-primary" onclick="salvarEst()"><i class="ti ti-check"></i> Aplicar Alterações</button>
+        </div>
+      </div>
+
+      <!-- PREVENTIVO ADMIN -->
+      <div class="admin-section" id="admin-prev-admin">
+        <div class="info-box"><i class="ti ti-info-circle"></i>Edite o plano preventivo. Para cada mês, escolha: ✓ Concluída, ● Programada, ou deixe vazio (Não aplicável).</div>
+        <div class="admin-table-wrap">
+          <table class="admin-table" id="admin-prev-table">
+            <thead>
+              <tr><th>Equipamento</th><th>TAG</th><th>Freq.</th><th>Jan</th><th>Fev</th><th>Mar</th><th>Abr</th><th>Mai</th><th>Jun</th><th>Jul</th><th>Ago</th><th>Set</th><th>Out</th><th>Nov</th><th>Dez</th><th></th></tr>
+            </thead>
+            <tbody id="admin-prev-tbody"></tbody>
+          </table>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-success" onclick="addPrev()"><i class="ti ti-plus"></i> Adicionar Equipamento</button>
+          <button class="btn btn-primary" onclick="salvarPrev()"><i class="ti ti-check"></i> Aplicar Alterações</button>
+        </div>
+      </div>
+
+    </div><!-- /panel-admin -->
+
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<!-- TOAST -->
+<div class="toast" id="toast"><i class="ti ti-check"></i> <span id="toast-msg">Alterações aplicadas!</span></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   DATA STORE — edite aqui para valores iniciais ou use o painel
+═══════════════════════════════════════════════════════ */
+let DATA = {
+  geral: {
+    dataAtualizacao: '08/05/2026',
+    periodo: 'Jan–Fev 2025',
+    totalOS: '60', totalOSSub: 'Jan–Fev 2025',
+    concluidas: '55', concluidasSub: '91,7% do total',
+    andamento: '3', andamentoSub: '5% do total',
+    emergencias: '1', emergenciasSub: 'ME-08 — Parado',
+    backlog: '18', backlogSub: 'Meta: ≤ 15',
+    mtbf: '312h', mtbfSub: 'Meta: ≥ 300h ✓',
+    mttr: '3,8h', mttrSub: 'Meta: ≤ 4h ✓',
+    tipoCorretiva: 26, tipoPreventiva: 22, tipoPreditiva: 7, tipoMelhoria: 5,
+    evMeses: 'Janeiro,Fevereiro',
+    evAbertas: '28,32',
+    evConcluidas: '25,30',
+    hhMeses: 'Janeiro,Fevereiro',
+    hhPrev: '180,200',
+    hhReal: '190,205'
+  },
+
+  os: [
+    {num:'OS-2025-001',tipo:'Corretiva',prioridade:'Alta',equip:'Compressor AR-01',tag:'COMP-01',area:'Utilidades',exec:'Carlos Melo',espec:'Mecânica',hhPrev:4,hhReal:4.5,status:'concluida'},
+    {num:'OS-2025-002',tipo:'Preventiva',prioridade:'Média',equip:'Motor Elétrico ME-05',tag:'ME-05',area:'Produção A',exec:'Pedro Lima',espec:'Elétrica',hhPrev:3,hhReal:3.0,status:'concluida'},
+    {num:'OS-2025-003',tipo:'Preditiva',prioridade:'Baixa',equip:'Bomba Centrífuga BC-03',tag:'BC-03',area:'Utilidades',exec:'Marcos Reis',espec:'Mecânica',hhPrev:6,hhReal:7.0,status:'concluida'},
+    {num:'OS-2025-004',tipo:'Corretiva',prioridade:'Alta',equip:'Painel Elétrico PE-02',tag:'PE-02',area:'Elétrica',exec:'Ana Lima',espec:'Elétrica',hhPrev:5,hhReal:6.0,status:'concluida'},
+    {num:'OS-2025-005',tipo:'Preventiva',prioridade:'Média',equip:'Esteira ET-01',tag:'ET-01',area:'Produção B',exec:'João Ferreira',espec:'Mecânica',hhPrev:4,hhReal:4.0,status:'concluida'},
+    {num:'OS-2025-006',tipo:'Melhoria',prioridade:'Planej.',equip:'Ventilador Industrial VI-02',tag:'VI-02',area:'Produção A',exec:'Pedro Costa',espec:'Mecânica',hhPrev:12,hhReal:8.0,status:'andamento'},
+    {num:'OS-2025-007',tipo:'Corretiva',prioridade:'Alta',equip:'Bomba Hidráulica BH-04',tag:'BH-04',area:'Prensa',exec:'Carlos Lima',espec:'Hidráulica',hhPrev:3,hhReal:2.5,status:'andamento'},
+    {num:'OS-2025-008',tipo:'Preventiva',prioridade:'Média',equip:'Compressor AR-02',tag:'COMP-02',area:'Utilidades',exec:'Marcos Silva',espec:'Mecânica',hhPrev:5,hhReal:0,status:'aguardando'},
+    {num:'OS-2025-009',tipo:'Preditiva',prioridade:'Baixa',equip:'Roleta Magnética RM-01',tag:'RM-01',area:'Qualidade',exec:'Pedro Alves',espec:'Instrumentação',hhPrev:8,hhReal:0,status:'aguardando'},
+    {num:'OS-2025-010',tipo:'Corretiva',prioridade:'Alta',equip:'Motor Elétrico ME-08',tag:'ME-08',area:'Produção B',exec:'João Melo',espec:'Elétrica',hhPrev:8,hhReal:0,status:'emergencia'},
+    {num:'OS-2025-011',tipo:'Preventiva',prioridade:'Média',equip:'Bomba Centrífuga BC-07',tag:'BC-07',area:'Utilidades',exec:'Roberto Costa',espec:'Mecânica',hhPrev:6,hhReal:0,status:'aguardando'},
+    {num:'OS-2025-012',tipo:'Melhoria',prioridade:'Planej.',equip:'Sistema de Exaustão SE-01',tag:'SE-01',area:'Fundição',exec:'Equipe PCM',espec:'Civil/Mecânica',hhPrev:40,hhReal:0,status:'andamento'}
+  ],
+
+  equipamentos: [
+    {tag:'COMP-01',desc:'Compressor de Ar Parafuso',area:'Utilidades',fab:'Atlas Copco',modelo:'GA-37',ano:'2019',criticidade:'Alta',custo:'85.000',status:'Operando'},
+    {tag:'COMP-02',desc:'Compressor de Ar Parafuso',area:'Utilidades',fab:'Atlas Copco',modelo:'GA-30',ano:'2020',criticidade:'Alta',custo:'72.000',status:'Operando'},
+    {tag:'ME-05',desc:'Motor Elétrico Trifásico',area:'Produção A',fab:'WEG',modelo:'W22 IR3',ano:'2018',criticidade:'Média',custo:'8.500',status:'Operando'},
+    {tag:'ME-08',desc:'Motor Elétrico Trifásico',area:'Produção B',fab:'WEG',modelo:'W22 IR3',ano:'2021',criticidade:'Alta',custo:'6.800',status:'Parado'},
+    {tag:'BC-03',desc:'Bomba Centrífuga',area:'Utilidades',fab:'KSB',modelo:'Etanorm 065',ano:'2017',criticidade:'Alta',custo:'18.000',status:'Operando'},
+    {tag:'BC-07',desc:'Bomba Centrífuga',area:'Utilidades',fab:'KSB',modelo:'Etanorm 050',ano:'2019',criticidade:'Média',custo:'15.000',status:'Operando'},
+    {tag:'BH-04',desc:'Bomba Hidráulica',area:'Prensa',fab:'Bosch Rexroth',modelo:'A10VO',ano:'2020',criticidade:'Alta',custo:'35.000',status:'Em Manutenção'},
+    {tag:'ET-01',desc:'Esteira Transportadora',area:'Produção B',fab:'Metso',modelo:'MC-500',ano:'2016',criticidade:'Média',custo:'45.000',status:'Operando'},
+    {tag:'VI-02',desc:'Ventilador Industrial',area:'Produção A',fab:'New York Blower',modelo:'27BI',ano:'2018',criticidade:'Média',custo:'22.000',status:'Operando'},
+    {tag:'PE-02',desc:'Painel Elétrico',area:'Elétrica',fab:'Schneider',modelo:'Prisma+',ano:'2015',criticidade:'Alta',custo:'12.000',status:'Operando'},
+    {tag:'RM-01',desc:'Roleta Magnética',area:'Qualidade',fab:'Eriez',modelo:'RE-200',ano:'2022',criticidade:'Média',custo:'28.000',status:'Operando'},
+    {tag:'SE-01',desc:'Sistema de Exaustão',area:'Fundição',fab:'IBRAP',modelo:'EX-5000',ano:'2014',criticidade:'Alta',custo:'95.000',status:'Em Manutenção'},
+    {tag:'GE-01',desc:'Gerador a Diesel',area:'Utilidades',fab:'Stemac',modelo:'SDG-250',ano:'2020',criticidade:'Alta',custo:'180.000',status:'Stand-by'},
+    {tag:'PH-01',desc:'Prensa Hidráulica',area:'Prensa',fab:'Schuler',modelo:'HP-500',ano:'2018',criticidade:'Alta',custo:'450.000',status:'Operando'},
+    {tag:'CH-01',desc:'Chiller Industrial',area:'AVAC',fab:'Trane',modelo:'CGAM-100',ano:'2019',criticidade:'Alta',custo:'280.000',status:'Operando'}
+  ],
+
+  kpis: [
+    {nome:'% OS Corretivas',valor:'42%',meta:'≤ 30%',cor:'red',barWidth:42,rodape:'⚠ Acima do limite'},
+    {nome:'% OS Preventivas',valor:'38%',meta:'≥ 40%',cor:'amber',barWidth:38,rodape:'↓ Abaixo da meta'},
+    {nome:'% OS Preditivas',valor:'15%',meta:'≥ 20%',cor:'amber',barWidth:15,rodape:'↓ Abaixo da meta'},
+    {nome:'Disponibilidade geral',valor:'93,5%',meta:'≥ 95%',cor:'amber',barWidth:93.5,rodape:'↓ Abaixo da meta'},
+    {nome:'Eficiência PCM (OS no prazo)',valor:'87%',meta:'≥ 90%',cor:'amber',barWidth:87,rodape:'↓ Abaixo da meta'},
+    {nome:'Aderência ao PM',valor:'78%',meta:'≥ 90%',cor:'red',barWidth:78,rodape:'⚠ Muito abaixo'},
+    {nome:'MTBF — Tempo médio entre falhas',valor:'312h',meta:'≥ 300h',cor:'green',barWidth:78,rodape:'✓ Dentro da meta'},
+    {nome:'MTTR — Tempo médio para reparo',valor:'3,8h',meta:'≤ 4h',cor:'green',barWidth:90,rodape:'✓ Dentro da meta'},
+    {nome:'Custo de manutenção / faturamento',valor:'4,2%',meta:'≤ 4%',cor:'amber',barWidth:84,rodape:'↑ Ligeiramente acima'},
+    {nome:'Backlog de OS em aberto',valor:'18',meta:'≤ 15',cor:'red',barWidth:60,rodape:'⚠ Acima do limite'}
+  ],
+
+  custos: [
+    {os:'OS-2025-001',equip:'Compressor AR-01',area:'Utilidades',tipo:'Corretiva',mo:480,mat:1250,terc:0,outros:0,orc:2000},
+    {os:'OS-2025-002',equip:'Motor ME-05',area:'Produção A',tipo:'Preventiva',mo:360,mat:180,terc:0,outros:0,orc:800},
+    {os:'OS-2025-003',equip:'Bomba BC-03',area:'Utilidades',tipo:'Preditiva',mo:720,mat:850,terc:0,outros:0,orc:2500},
+    {os:'OS-2025-004',equip:'Painel PE-02',area:'Elétrica',tipo:'Corretiva',mo:600,mat:320,terc:2500,outros:0,orc:4000},
+    {os:'OS-2025-005',equip:'Esteira ET-01',area:'Produção B',tipo:'Preventiva',mo:480,mat:220,terc:0,outros:0,orc:1000},
+    {os:'OS-2025-006',equip:'Ventilador VI-02',area:'Produção A',tipo:'Melhoria',mo:960,mat:4800,terc:0,outros:500,orc:8000},
+    {os:'OS-2025-007',equip:'Bomba BH-04',area:'Prensa',tipo:'Corretiva',mo:300,mat:650,terc:0,outros:0,orc:1500}
+  ],
+
+  estoque: [
+    {cod:'MAT-001',desc:'Rolamento 6205-2RS',cat:'Rolamentos',un:'Pç',qtd:8,min:5,max:20,vlr:45.00,forn:'NSK Brasil',lead:7},
+    {cod:'MAT-002',desc:'Rolamento 6306-2RS',cat:'Rolamentos',un:'Pç',qtd:3,min:5,max:15,vlr:68.00,forn:'NSK Brasil',lead:7},
+    {cod:'MAT-003',desc:'Óleo Lubrificante ISO 68',cat:'Lubrificantes',un:'L',qtd:45,min:20,max:100,vlr:28.50,forn:'Ipiranga',lead:3},
+    {cod:'MAT-004',desc:'Graxa Litio EP2',cat:'Lubrificantes',un:'Kg',qtd:12,min:5,max:30,vlr:35.00,forn:'Texaco',lead:5},
+    {cod:'MAT-005',desc:'Correia V B-80',cat:'Correias',un:'Pç',qtd:6,min:3,max:12,vlr:42.00,forn:'Gates',lead:10},
+    {cod:'MAT-006',desc:'Correia V B-90',cat:'Correias',un:'Pç',qtd:2,min:3,max:10,vlr:48.00,forn:'Gates',lead:10},
+    {cod:'MAT-007',desc:'Vedação Mecânica 25mm',cat:'Vedações',un:'Pç',qtd:4,min:2,max:10,vlr:185.00,forn:'SKF',lead:15},
+    {cod:'MAT-008',desc:'Filtro de Ar Comp. GA37',cat:'Filtros',un:'Pç',qtd:3,min:2,max:8,vlr:320.00,forn:'Atlas Copco',lead:20},
+    {cod:'MAT-009',desc:'Filtro de Óleo Comp. GA37',cat:'Filtros',un:'Pç',qtd:2,min:2,max:6,vlr:285.00,forn:'Atlas Copco',lead:20},
+    {cod:'MAT-010',desc:'Parafuso Inox M12x50',cat:'Fixação',un:'Pç',qtd:120,min:50,max:300,vlr:2.80,forn:'Inox Brasil',lead:5},
+    {cod:'MAT-011',desc:'Disjuntor 3P 40A',cat:'Elétrico',un:'Pç',qtd:5,min:3,max:12,vlr:125.00,forn:'Schneider',lead:7},
+    {cod:'MAT-012',desc:'Cabo Elétrico 4mm²',cat:'Elétrico',un:'m',qtd:80,min:30,max:200,vlr:4.20,forn:'Prysmian',lead:3},
+    {cod:'MAT-013',desc:'Mangueira Hidráulica 3/8"',cat:'Hidráulica',un:'m',qtd:15,min:5,max:30,vlr:38.00,forn:'Parker',lead:10},
+    {cod:'MAT-014',desc:'Junta de Vedação NBR',cat:'Vedações',un:'Pç',qtd:25,min:10,max:50,vlr:12.50,forn:'Freudenberg',lead:7},
+    {cod:'MAT-015',desc:'Sensor Indutivo M18',cat:'Automação',un:'Pç',qtd:2,min:2,max:8,vlr:245.00,forn:'Pepperl+Fuchs',lead:14}
+  ],
+
+  preventivo: [
+    {equip:'Compressor AR-01',tag:'COMP-01',freq:'Mensal',meses:['done','done','plan','plan','plan','plan','plan','plan','plan','plan','plan','plan']},
+    {equip:'Compressor AR-02',tag:'COMP-02',freq:'Trimestral',meses:['done','','','plan','','','plan','','','plan','','']},
+    {equip:'Motor Elétrico ME-05',tag:'ME-05',freq:'Semestral',meses:['done','','','','','','plan','','','','','']},
+    {equip:'Motor Elétrico ME-08',tag:'ME-08',freq:'Semestral',meses:['','done','','','','','','plan','','','','']},
+    {equip:'Bomba Centrífuga BC-03',tag:'BC-03',freq:'Mensal',meses:['done','done','plan','plan','plan','plan','plan','plan','plan','plan','plan','plan']},
+    {equip:'Bomba Centrífuga BC-07',tag:'BC-07',freq:'Semestral',meses:['done','','','','','','plan','','','','','']},
+    {equip:'Bomba Hidráulica BH-04',tag:'BH-04',freq:'Mensal',meses:['done','plan','plan','plan','plan','plan','plan','plan','plan','plan','plan','plan']},
+    {equip:'Esteira ET-01',tag:'ET-01',freq:'Mensal',meses:['done','done','plan','plan','plan','plan','plan','plan','plan','plan','plan','plan']},
+    {equip:'Ventilador VI-02',tag:'VI-02',freq:'Trimestral',meses:['done','','','plan','','','plan','','','plan','','']},
+    {equip:'Painel Elétrico PE-02',tag:'PE-02',freq:'Semestral',meses:['done','','','','','','plan','','','','','']},
+    {equip:'Gerador GE-01',tag:'GE-01',freq:'Mensal',meses:['done','done','plan','plan','plan','plan','plan','plan','plan','plan','plan','plan']},
+    {equip:'Prensa Hidráulica PH-01',tag:'PH-01',freq:'Trimestral',meses:['done','','','plan','','','plan','','','plan','','']},
+    {equip:'Chiller Industrial CH-01',tag:'CH-01',freq:'Mensal',meses:['done','done','plan','plan','plan','plan','plan','plan','plan','plan','plan','plan']},
+    {equip:'Roleta Magnética RM-01',tag:'RM-01',freq:'Anual',meses:['','','','','','','','','','','','plan']}
+  ]
+};
+
+/* ═══ CHARTS ═══ */
+let charts = {};
+const base = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } };
+
+function buildCharts() {
+  const g = DATA.geral;
+  const evMeses = g.evMeses.split(',').map(s=>s.trim());
+  const evAbertas = g.evAbertas.split(',').map(Number);
+  const evConcluidas = g.evConcluidas.split(',').map(Number);
+  const hhMeses = g.hhMeses.split(',').map(s=>s.trim());
+  const hhPrev = g.hhPrev.split(',').map(Number);
+  const hhReal = g.hhReal.split(',').map(Number);
+
+  // Areas dynamic
+  const areaCounts = {};
+  DATA.os.forEach(o => { areaCounts[o.area] = (areaCounts[o.area]||0)+1; });
+  const areaLabels = Object.keys(areaCounts);
+  const areaData = areaLabels.map(k=>areaCounts[k]);
+  const areaColors = ['#1a5fa8','#10b981','#f59e0b','#1a5fa8','#8b5cf6','#0ea5e9','#ec4899','#6366f1','#f43f5e'];
+
+  const tipoCors = ['#1a5fa8','#10b981','#f59e0b','#8b5cf6'];
+  const tipoLabels = ['Corretiva','Preventiva','Preditiva','Melhoria'];
+  const tipoData = [g.tipoCorretiva,g.tipoPreventiva,g.tipoPreditiva,g.tipoMelhoria];
+  const total = tipoData.reduce((a,b)=>a+b,0);
+  document.getElementById('legend-tipo').innerHTML = tipoLabels.map((l,i)=>`<span><span class="legend-dot" style="background:${tipoCors[i]};"></span>${l} ${total?Math.round(tipoData[i]/total*100):0}%</span>`).join('');
+  document.getElementById('legend-area').innerHTML = areaLabels.slice(0,3).map((l,i)=>`<span><span class="legend-dot" style="background:${areaColors[i]};"></span>${l}</span>`).join('');
+
+  const destroy = id => { if(charts[id]) { charts[id].destroy(); delete charts[id]; } };
+
+  destroy('tipo');
+  charts['tipo'] = new Chart(document.getElementById('chartTipo'), {
+    type:'doughnut',
+    data:{labels:tipoLabels,datasets:[{data:tipoData,backgroundColor:tipoCors,borderWidth:3,borderColor:'#ffffff'}]},
+    options:{...base,cutout:'62%'}
+  });
+
+  destroy('area');
+  charts['area'] = new Chart(document.getElementById('chartArea'), {
+    type:'bar',
+    data:{labels:areaLabels,datasets:[{data:areaData,backgroundColor:areaColors,borderRadius:5,borderSkipped:false}]},
+    options:{...base,scales:{x:{ticks:{font:{size:11},color:'#64748b'},grid:{display:false}},y:{ticks:{font:{size:11},color:'#64748b'},grid:{color:'rgba(0,0,0,0.05)'}}}}
+  });
+
+  destroy('evolucao');
+  charts['evolucao'] = new Chart(document.getElementById('chartEvolucao'), {
+    type:'line',
+    data:{labels:evMeses,datasets:[
+      {label:'OS Abertas',data:evAbertas,borderColor:'#1a5fa8',backgroundColor:'rgba(26,95,168,.12)',tension:.4,fill:true,pointRadius:6,pointBackgroundColor:'#1a5fa8'},
+      {label:'OS Concluídas',data:evConcluidas,borderColor:'#10b981',backgroundColor:'rgba(16,185,129,.1)',tension:.4,fill:true,borderDash:[5,4],pointRadius:6,pointBackgroundColor:'#10b981'}
+    ]},
+    options:{...base,scales:{x:{ticks:{font:{size:12},color:'#64748b'},grid:{display:false}},y:{ticks:{font:{size:11},color:'#64748b'},grid:{color:'rgba(0,0,0,0.05)'}}}}
+  });
+
+  destroy('hh');
+  charts['hh'] = new Chart(document.getElementById('chartHH'), {
+    type:'bar',
+    data:{labels:hhMeses,datasets:[
+      {label:'HH Previsto',data:hhPrev,backgroundColor:'#1a5fa8',borderRadius:5,borderSkipped:false},
+      {label:'HH Real',data:hhReal,backgroundColor:'#f59e0b',borderRadius:5,borderSkipped:false}
+    ]},
+    options:{...base,scales:{x:{ticks:{font:{size:12},color:'#64748b'},grid:{display:false}},y:{ticks:{font:{size:11},color:'#64748b'},grid:{color:'rgba(0,0,0,0.05)'}}}}
+  });
+
+  destroy('custos');
+  charts['custos'] = new Chart(document.getElementById('chartCustos'), {
+    type:'bar',
+    data:{
+      labels:DATA.custos.map(c=>c.os),
+      datasets:[
+        {label:'Mão de Obra',data:DATA.custos.map(c=>c.mo),backgroundColor:'#1a5fa8'},
+        {label:'Material',data:DATA.custos.map(c=>c.mat),backgroundColor:'#f59e0b'},
+        {label:'Terceiros',data:DATA.custos.map(c=>c.terc),backgroundColor:'#ef4444'},
+        {label:'Outros',data:DATA.custos.map(c=>c.outros),backgroundColor:'#8b5cf6'}
+      ]
+    },
+    options:{...base,scales:{
+      x:{stacked:true,ticks:{font:{size:11},color:'#64748b',autoSkip:false},grid:{display:false}},
+      y:{stacked:true,ticks:{font:{size:11},color:'#64748b'},grid:{color:'rgba(0,0,0,0.05)'}}
+    }}
+  });
+}
+
+/* ═══ HELPERS ═══ */
+const statusBadge = s => {
+  if(s==='concluida') return '<span class="badge badge-green">Concluída</span>';
+  if(s==='andamento') return '<span class="badge badge-blue">Em Andamento</span>';
+  if(s==='aguardando') return '<span class="badge badge-amber">Aguardando</span>';
+  if(s==='emergencia') return '<span class="badge badge-red">Emergência</span>';
+  return `<span class="badge badge-gray">${s}</span>`;
+};
+const prioridadeBadge = p => {
+  if(p==='Alta') return '<span class="badge badge-red">Alta</span>';
+  if(p==='Média') return '<span class="badge badge-amber">Média</span>';
+  if(p==='Baixa') return '<span class="badge badge-gray">Baixa</span>';
+  if(p==='Planej.') return '<span class="badge badge-blue">Planej.</span>';
+  return `<span class="badge badge-gray">${p}</span>`;
+};
+const criticidadeBadge = c => {
+  if(c==='Alta') return '<span class="badge badge-red">Alta</span>';
+  if(c==='Média') return '<span class="badge badge-amber">Média</span>';
+  return `<span class="badge badge-gray">${c}</span>`;
+};
+const eqStatusBadge = s => {
+  if(s==='Operando') return '<span class="badge badge-green">Operando</span>';
+  if(s==='Em Manutenção') return '<span class="badge badge-amber">Em Manutenção</span>';
+  if(s==='Parado') return '<span class="badge badge-red">Parado</span>';
+  if(s==='Stand-by') return '<span class="badge badge-blue">Stand-by</span>';
+  return `<span class="badge badge-gray">${s}</span>`;
+};
+const estoqueStatus = (qtd,min,max) => {
+  if(qtd < min) return {label:'Abaixo do Mínimo',cls:'badge-red',key:'baixo'};
+  if(qtd <= min*1.6) return {label:'Ponto de Pedido',cls:'badge-amber',key:'ponto'};
+  return {label:'OK',cls:'badge-green',key:'ok'};
+};
+const fmtBRL = v => 'R$ ' + Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const kpiColor = c => c==='green'?'var(--green)':c==='red'?'var(--red)':'var(--accent)';
+
+function showToast(msg='Alterações aplicadas com sucesso!') {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+/* ═══ RENDER FUNCTIONS ═══ */
+function renderDashboard() {
+  const g = DATA.geral;
+  document.getElementById('last-update').textContent = g.dataAtualizacao;
+  document.getElementById('topbar-sub').textContent = 'Unidade Industrial — ' + g.periodo;
+  document.getElementById('dash-total-os').textContent = g.totalOS;
+  document.getElementById('dash-total-os-sub').textContent = g.totalOSSub;
+  document.getElementById('dash-concluidas').textContent = g.concluidas;
+  document.getElementById('dash-concluidas-sub').textContent = g.concluidasSub;
+  document.getElementById('dash-andamento').textContent = g.andamento;
+  document.getElementById('dash-andamento-sub').textContent = g.andamentoSub;
+  document.getElementById('dash-emergencias').textContent = g.emergencias;
+  document.getElementById('dash-emergencias-sub').textContent = g.emergenciasSub;
+  document.getElementById('dash-backlog').textContent = g.backlog;
+  document.getElementById('dash-backlog-sub').textContent = g.backlogSub;
+  document.getElementById('dash-mtbf').textContent = g.mtbf;
+  document.getElementById('dash-mtbf-sub').textContent = g.mtbfSub;
+  document.getElementById('dash-mttr').textContent = g.mttr;
+  document.getElementById('dash-mttr-sub').textContent = g.mttrSub;
+  document.getElementById('dash-equipamentos').textContent = DATA.equipamentos.length;
+}
+
+function renderOS() {
+  const tbody = document.getElementById('os-tbody');
+  tbody.innerHTML = DATA.os.map(o=>`
+    <tr data-status="${o.status}">
+      <td><code>${o.num}</code></td>
+      <td>${o.tipo}</td>
+      <td>${prioridadeBadge(o.prioridade)}</td>
+      <td>${o.equip}</td>
+      <td><code>${o.tag}</code></td>
+      <td>${o.area}</td>
+      <td>${o.exec}</td>
+      <td>${o.espec}</td>
+      <td>${o.hhPrev}</td>
+      <td>${o.hhReal}</td>
+      <td>${statusBadge(o.status)}</td>
+    </tr>`).join('');
+  // update filter counts
+  const counts = {all:DATA.os.length,concluida:0,andamento:0,aguardando:0,emergencia:0};
+  DATA.os.forEach(o=>counts[o.status]=(counts[o.status]||0)+1);
+  const btns = document.querySelectorAll('#os-filters .filter-btn');
+  const labels = ['Todas','Concluídas','Em Andamento','Aguardando','Emergência'];
+  const keys = ['all','concluida','andamento','aguardando','emergencia'];
+  btns.forEach((b,i)=>{
+    const ico = b.querySelector('i').outerHTML;
+    b.innerHTML = `${ico} ${labels[i]} (${counts[keys[i]]||0})`;
+  });
+}
+
+function renderEquipamentos() {
+  const counts = {Operando:0,'Em Manutenção':0,Parado:0,'Stand-by':0};
+  DATA.equipamentos.forEach(e=>counts[e.status]=(counts[e.status]||0)+1);
+  document.getElementById('eq-operando').textContent = counts['Operando'];
+  document.getElementById('eq-manutencao').textContent = counts['Em Manutenção'];
+  document.getElementById('eq-parado').textContent = counts['Parado'];
+  document.getElementById('eq-standby').textContent = counts['Stand-by'];
+  document.getElementById('eq-tbody').innerHTML = DATA.equipamentos.map(e=>`
+    <tr>
+      <td><code>${e.tag}</code></td><td>${e.desc}</td><td>${e.area}</td>
+      <td>${e.fab}</td><td>${e.modelo}</td><td>${e.ano}</td>
+      <td>${criticidadeBadge(e.criticidade)}</td><td>${e.custo}</td>
+      <td>${eqStatusBadge(e.status)}</td>
+    </tr>`).join('');
+}
+
+function renderKPI() {
+  document.getElementById('kpi-grid').innerHTML = DATA.kpis.map(k=>`
+    <div class="kpi-item">
+      <div class="kpi-header">
+        <span class="kpi-name">${k.nome}</span>
+        <span class="kpi-val" style="color:${kpiColor(k.cor)};">${k.valor}</span>
+      </div>
+      <div class="kpi-bar-bg"><div class="kpi-bar" style="width:${Math.min(k.barWidth,100)}%;background:${kpiColor(k.cor)};"></div></div>
+      <div class="kpi-footer"><span>Meta: ${k.meta}</span><span style="color:${kpiColor(k.cor)};">${k.rodape}</span></div>
+    </div>`).join('');
+}
+
+function renderCustos() {
+  let totalMO=0,totalMat=0,totalTerc=0,totalOutros=0,totalOrc=0;
+  document.getElementById('custo-tbody').innerHTML = DATA.custos.map(c=>{
+    const tot = c.mo+c.mat+c.terc+c.outros;
+    const var_ = c.orc - tot;
+    totalMO+=c.mo; totalMat+=c.mat; totalTerc+=c.terc; totalOutros+=c.outros; totalOrc+=c.orc;
+    return `<tr>
+      <td><code>${c.os}</code></td><td>${c.equip}</td><td>${c.area}</td><td>${c.tipo}</td>
+      <td>${c.mo}</td><td>${c.mat}</td><td>${c.terc||'—'}</td><td>${c.outros||'—'}</td>
+      <td><strong>${tot.toLocaleString('pt-BR')}</strong></td><td>${c.orc.toLocaleString('pt-BR')}</td>
+      <td style="color:var(--green);">+${var_.toLocaleString('pt-BR')}</td>
+      <td><span class="badge badge-green">Dentro</span></td>
+    </tr>`;
+  }).join('');
+  const totalGeral = totalMO+totalMat+totalTerc+totalOutros;
+  const varTotal = totalOrc - totalGeral;
+  document.getElementById('custo-tbody').innerHTML += `<tr style="background:var(--surface2);font-weight:600;">
+    <td colspan="4">TOTAIS</td>
+    <td>${totalMO.toLocaleString('pt-BR')}</td><td>${totalMat.toLocaleString('pt-BR')}</td>
+    <td>${totalTerc.toLocaleString('pt-BR')}</td><td>${totalOutros.toLocaleString('pt-BR')}</td>
+    <td><strong style="color:var(--blue);">${totalGeral.toLocaleString('pt-BR')}</strong></td>
+    <td>${totalOrc.toLocaleString('pt-BR')}</td>
+    <td style="color:var(--green);">+${varTotal.toLocaleString('pt-BR')}</td>
+    <td><span class="badge badge-green">Dentro</span></td>
+  </tr>`;
+  document.getElementById('custo-metricas').innerHTML = `
+    <div class="metric-card info"><div class="metric-label">Mão de Obra</div><div class="metric-value">R$ ${totalMO.toLocaleString('pt-BR')}</div><div class="metric-sub">${totalGeral?Math.round(totalMO/totalGeral*100):0}% do total</div></div>
+    <div class="metric-card"><div class="metric-label">Material</div><div class="metric-value" style="color:var(--text);">R$ ${totalMat.toLocaleString('pt-BR')}</div><div class="metric-sub">${totalGeral?Math.round(totalMat/totalGeral*100):0}% do total</div></div>
+    <div class="metric-card warn"><div class="metric-label">Terceiros</div><div class="metric-value">R$ ${totalTerc.toLocaleString('pt-BR')}</div><div class="metric-sub">${totalGeral?Math.round(totalTerc/totalGeral*100):0}% do total</div></div>
+    <div class="metric-card ok"><div class="metric-label">Custo Total</div><div class="metric-value">R$ ${totalGeral.toLocaleString('pt-BR')}</div><div class="metric-sub">Orçamento: R$ ${totalOrc.toLocaleString('pt-BR')}</div></div>`;
+}
+
+function renderEstoque() {
+  let ok=0,ponto=0,baixo=0,totalVal=0;
+  const baixoItens=[];
+  document.getElementById('est-tbody').innerHTML = DATA.estoque.map(e=>{
+    const st = estoqueStatus(e.qtd,e.min,e.max);
+    const total = e.qtd*e.vlr;
+    totalVal+=total;
+    if(st.key==='ok')ok++;
+    else if(st.key==='ponto')ponto++;
+    else { baixo++; baixoItens.push(e.cod); }
+    return `<tr>
+      <td><code>${e.cod}</code></td><td>${e.desc}</td><td>${e.cat}</td><td>${e.un}</td>
+      <td>${e.qtd}</td><td>${e.min}</td><td>${e.max}</td>
+      <td>${fmtBRL(e.vlr)}</td><td>${fmtBRL(total)}</td>
+      <td>${e.forn}</td><td>${e.lead}</td>
+      <td><span class="badge ${st.cls}">${st.label}</span></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('est-ok').textContent = ok;
+  document.getElementById('est-ponto').textContent = ponto;
+  document.getElementById('est-baixo').textContent = baixo;
+  document.getElementById('est-total').textContent = fmtBRL(totalVal);
+  const alert = document.getElementById('estoque-alert');
+  if(baixo>0) {
+    alert.style.display='flex';
+    document.getElementById('estoque-alert-text').innerHTML = `<strong>${baixo} itens abaixo do estoque mínimo</strong> — ${baixoItens.join(', ')} necessitam reposição urgente.`;
+  } else { alert.style.display='none'; }
+}
+
+function renderPreventivo() {
+  const meses = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  const header = `<div class="cal-row">
+    <div class="cal-cell head" style="text-align:left;padding-left:12px;">Equipamento</div>
+    <div class="cal-cell head">TAG</div>
+    <div class="cal-cell head">Freq.</div>
+    ${meses.map(m=>`<div class="cal-cell head">${m}</div>`).join('')}
+  </div>`;
+  const rows = DATA.preventivo.map(p=>{
+    const cells = p.meses.map(m=>{
+      if(m==='done') return '<div class="cal-cell done">✓</div>';
+      if(m==='plan') return '<div class="cal-cell plan">●</div>';
+      return '<div class="cal-cell empty"></div>';
+    }).join('');
+    return `<div class="cal-row">
+      <div class="cal-cell eq">${p.equip}</div>
+      <div class="cal-cell tag">${p.tag}</div>
+      <div class="cal-cell freq">${p.freq}</div>
+      ${cells}
+    </div>`;
+  }).join('');
+  document.getElementById('cal-grid').innerHTML = header + rows;
+}
+
+/* ═══ ADMIN RENDER ═══ */
+function renderAdminOS() {
+  const statuses = ['concluida','andamento','aguardando','emergencia'];
+  const prioridades = ['Alta','Média','Baixa','Planej.'];
+  document.getElementById('admin-os-tbody').innerHTML = DATA.os.map((o,i)=>`
+    <tr>
+      <td><input type="text" value="${o.num}" onchange="DATA.os[${i}].num=this.value"></td>
+      <td><select onchange="DATA.os[${i}].tipo=this.value"><option ${o.tipo==='Corretiva'?'selected':''}>Corretiva</option><option ${o.tipo==='Preventiva'?'selected':''}>Preventiva</option><option ${o.tipo==='Preditiva'?'selected':''}>Preditiva</option><option ${o.tipo==='Melhoria'?'selected':''}>Melhoria</option></select></td>
+      <td><select onchange="DATA.os[${i}].prioridade=this.value">${prioridades.map(p=>`<option ${o.prioridade===p?'selected':''}>${p}</option>`).join('')}</select></td>
+      <td><input type="text" value="${o.equip}" onchange="DATA.os[${i}].equip=this.value"></td>
+      <td><input type="text" value="${o.tag}" onchange="DATA.os[${i}].tag=this.value" style="width:80px;"></td>
+      <td><input type="text" value="${o.area}" onchange="DATA.os[${i}].area=this.value"></td>
+      <td><input type="text" value="${o.exec}" onchange="DATA.os[${i}].exec=this.value"></td>
+      <td><input type="text" value="${o.espec}" onchange="DATA.os[${i}].espec=this.value"></td>
+      <td><input type="number" value="${o.hhPrev}" onchange="DATA.os[${i}].hhPrev=+this.value" style="width:60px;"></td>
+      <td><input type="number" value="${o.hhReal}" onchange="DATA.os[${i}].hhReal=+this.value" style="width:60px;"></td>
+      <td><select onchange="DATA.os[${i}].status=this.value">${statuses.map(s=>`<option value="${s}" ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></td>
+      <td><div class="actions"><button class="btn btn-danger btn-sm" onclick="removeOS(${i})"><i class="ti ti-trash"></i></button></div></td>
+    </tr>`).join('');
+}
+
+function renderAdminEq() {
+  const criticidades = ['Alta','Média','Baixa'];
+  const statuses = ['Operando','Em Manutenção','Parado','Stand-by'];
+  document.getElementById('admin-eq-tbody').innerHTML = DATA.equipamentos.map((e,i)=>`
+    <tr>
+      <td><input type="text" value="${e.tag}" onchange="DATA.equipamentos[${i}].tag=this.value" style="width:80px;"></td>
+      <td><input type="text" value="${e.desc}" onchange="DATA.equipamentos[${i}].desc=this.value"></td>
+      <td><input type="text" value="${e.area}" onchange="DATA.equipamentos[${i}].area=this.value"></td>
+      <td><input type="text" value="${e.fab}" onchange="DATA.equipamentos[${i}].fab=this.value"></td>
+      <td><input type="text" value="${e.modelo}" onchange="DATA.equipamentos[${i}].modelo=this.value" style="width:80px;"></td>
+      <td><input type="number" value="${e.ano}" onchange="DATA.equipamentos[${i}].ano=this.value" style="width:60px;"></td>
+      <td><select onchange="DATA.equipamentos[${i}].criticidade=this.value">${criticidades.map(c=>`<option ${e.criticidade===c?'selected':''}>${c}</option>`).join('')}</select></td>
+      <td><input type="text" value="${e.custo}" onchange="DATA.equipamentos[${i}].custo=this.value" style="width:90px;"></td>
+      <td><select onchange="DATA.equipamentos[${i}].status=this.value">${statuses.map(s=>`<option ${e.status===s?'selected':''}>${s}</option>`).join('')}</select></td>
+      <td><button class="btn btn-danger btn-sm" onclick="removeEq(${i})"><i class="ti ti-trash"></i></button></td>
+    </tr>`).join('');
+}
+
+function renderAdminKPI() {
+  const cores = ['green','amber','red'];
+  document.getElementById('admin-kpi-tbody').innerHTML = DATA.kpis.map((k,i)=>`
+    <tr>
+      <td><input type="text" value="${k.nome}" onchange="DATA.kpis[${i}].nome=this.value"></td>
+      <td><input type="text" value="${k.valor}" onchange="DATA.kpis[${i}].valor=this.value" style="width:70px;"></td>
+      <td><input type="text" value="${k.meta}" onchange="DATA.kpis[${i}].meta=this.value" style="width:80px;"></td>
+      <td><select onchange="DATA.kpis[${i}].cor=this.value">${cores.map(c=>`<option ${k.cor===c?'selected':''}>${c}</option>`).join('')}</select></td>
+      <td><input type="text" value="${k.rodape}" onchange="DATA.kpis[${i}].rodape=this.value"></td>
+    </tr>`).join('');
+}
+
+function renderAdminCusto() {
+  document.getElementById('admin-custo-tbody').innerHTML = DATA.custos.map((c,i)=>`
+    <tr>
+      <td><input type="text" value="${c.os}" onchange="DATA.custos[${i}].os=this.value" style="width:110px;"></td>
+      <td><input type="text" value="${c.equip}" onchange="DATA.custos[${i}].equip=this.value"></td>
+      <td><input type="text" value="${c.area}" onchange="DATA.custos[${i}].area=this.value"></td>
+      <td><input type="text" value="${c.tipo}" onchange="DATA.custos[${i}].tipo=this.value" style="width:80px;"></td>
+      <td><input type="number" value="${c.mo}" onchange="DATA.custos[${i}].mo=+this.value" style="width:80px;"></td>
+      <td><input type="number" value="${c.mat}" onchange="DATA.custos[${i}].mat=+this.value" style="width:80px;"></td>
+      <td><input type="number" value="${c.terc}" onchange="DATA.custos[${i}].terc=+this.value" style="width:80px;"></td>
+      <td><input type="number" value="${c.outros}" onchange="DATA.custos[${i}].outros=+this.value" style="width:80px;"></td>
+      <td><input type="number" value="${c.orc}" onchange="DATA.custos[${i}].orc=+this.value" style="width:80px;"></td>
+      <td><button class="btn btn-danger btn-sm" onclick="removeCusto(${i})"><i class="ti ti-trash"></i></button></td>
+    </tr>`).join('');
+}
+
+function renderAdminEst() {
+  document.getElementById('admin-est-tbody').innerHTML = DATA.estoque.map((e,i)=>`
+    <tr>
+      <td><input type="text" value="${e.cod}" onchange="DATA.estoque[${i}].cod=this.value" style="width:80px;"></td>
+      <td><input type="text" value="${e.desc}" onchange="DATA.estoque[${i}].desc=this.value"></td>
+      <td><input type="text" value="${e.cat}" onchange="DATA.estoque[${i}].cat=this.value" style="width:90px;"></td>
+      <td><input type="text" value="${e.un}" onchange="DATA.estoque[${i}].un=this.value" style="width:40px;"></td>
+      <td><input type="number" value="${e.qtd}" onchange="DATA.estoque[${i}].qtd=+this.value" style="width:60px;"></td>
+      <td><input type="number" value="${e.min}" onchange="DATA.estoque[${i}].min=+this.value" style="width:50px;"></td>
+      <td><input type="number" value="${e.max}" onchange="DATA.estoque[${i}].max=+this.value" style="width:50px;"></td>
+      <td><input type="number" value="${e.vlr}" step="0.01" onchange="DATA.estoque[${i}].vlr=+this.value" style="width:80px;"></td>
+      <td><input type="text" value="${e.forn}" onchange="DATA.estoque[${i}].forn=this.value"></td>
+      <td><input type="number" value="${e.lead}" onchange="DATA.estoque[${i}].lead=+this.value" style="width:50px;"></td>
+      <td><button class="btn btn-danger btn-sm" onclick="removeEst(${i})"><i class="ti ti-trash"></i></button></td>
+    </tr>`).join('');
+}
+
+function renderAdminPrev() {
+  const mesesOpts = ['done','plan',''].map(v=>`<option value="${v}">${v==='done'?'✓ Concluída':v==='plan'?'● Programada':'— N/A'}</option>`).join('');
+  document.getElementById('admin-prev-tbody').innerHTML = DATA.preventivo.map((p,i)=>`
+    <tr>
+      <td><input type="text" value="${p.equip}" onchange="DATA.preventivo[${i}].equip=this.value"></td>
+      <td><input type="text" value="${p.tag}" onchange="DATA.preventivo[${i}].tag=this.value" style="width:70px;"></td>
+      <td><input type="text" value="${p.freq}" onchange="DATA.preventivo[${i}].freq=this.value" style="width:85px;"></td>
+      ${p.meses.map((m,j)=>`<td><select style="width:90px;" onchange="DATA.preventivo[${i}].meses[${j}]=this.value">${['done','plan',''].map(v=>`<option value="${v}" ${m===v?'selected':''}>${v==='done'?'✓':v==='plan'?'●':'—'}</option>`).join('')}</select></td>`).join('')}
+      <td><button class="btn btn-danger btn-sm" onclick="removePrev(${i})"><i class="ti ti-trash"></i></button></td>
+    </tr>`).join('');
+}
+
+/* ═══ ADMIN FORM FILL ═══ */
+function fillAdminGeral() {
+  const g = DATA.geral;
+  document.getElementById('g-data').value = g.dataAtualizacao;
+  document.getElementById('g-periodo').value = g.periodo;
+  document.getElementById('g-total-os').value = g.totalOS;
+  document.getElementById('g-total-os-sub').value = g.totalOSSub;
+  document.getElementById('g-concluidas').value = g.concluidas;
+  document.getElementById('g-concluidas-sub').value = g.concluidasSub;
+  document.getElementById('g-andamento').value = g.andamento;
+  document.getElementById('g-andamento-sub').value = g.andamentoSub;
+  document.getElementById('g-emergencias').value = g.emergencias;
+  document.getElementById('g-emergencias-sub').value = g.emergenciasSub;
+  document.getElementById('g-backlog').value = g.backlog;
+  document.getElementById('g-backlog-sub').value = g.backlogSub;
+  document.getElementById('g-mtbf').value = g.mtbf;
+  document.getElementById('g-mtbf-sub').value = g.mtbfSub;
+  document.getElementById('g-mttr').value = g.mttr;
+  document.getElementById('g-mttr-sub').value = g.mttrSub;
+  document.getElementById('g-tipo-corretiva').value = g.tipoCorretiva;
+  document.getElementById('g-tipo-preventiva').value = g.tipoPreventiva;
+  document.getElementById('g-tipo-preditiva').value = g.tipoPreditiva;
+  document.getElementById('g-tipo-melhoria').value = g.tipoMelhoria;
+  document.getElementById('g-ev-meses').value = g.evMeses;
+  document.getElementById('g-ev-abertas').value = g.evAbertas;
+  document.getElementById('g-ev-concluidas').value = g.evConcluidas;
+  document.getElementById('g-hh-meses').value = g.hhMeses;
+  document.getElementById('g-hh-prev').value = g.hhPrev;
+  document.getElementById('g-hh-real').value = g.hhReal;
+}
+
+/* ═══ SAVE HANDLERS ═══ */
+function salvarGeral() {
+  DATA.geral.dataAtualizacao = document.getElementById('g-data').value;
+  DATA.geral.periodo = document.getElementById('g-periodo').value;
+  DATA.geral.totalOS = document.getElementById('g-total-os').value;
+  DATA.geral.totalOSSub = document.getElementById('g-total-os-sub').value;
+  DATA.geral.concluidas = document.getElementById('g-concluidas').value;
+  DATA.geral.concluidasSub = document.getElementById('g-concluidas-sub').value;
+  DATA.geral.andamento = document.getElementById('g-andamento').value;
+  DATA.geral.andamentoSub = document.getElementById('g-andamento-sub').value;
+  DATA.geral.emergencias = document.getElementById('g-emergencias').value;
+  DATA.geral.emergenciasSub = document.getElementById('g-emergencias-sub').value;
+  DATA.geral.backlog = document.getElementById('g-backlog').value;
+  DATA.geral.backlogSub = document.getElementById('g-backlog-sub').value;
+  DATA.geral.mtbf = document.getElementById('g-mtbf').value;
+  DATA.geral.mtbfSub = document.getElementById('g-mtbf-sub').value;
+  DATA.geral.mttr = document.getElementById('g-mttr').value;
+  DATA.geral.mttrSub = document.getElementById('g-mttr-sub').value;
+  DATA.geral.tipoCorretiva = +document.getElementById('g-tipo-corretiva').value;
+  DATA.geral.tipoPreventiva = +document.getElementById('g-tipo-preventiva').value;
+  DATA.geral.tipoPreditiva = +document.getElementById('g-tipo-preditiva').value;
+  DATA.geral.tipoMelhoria = +document.getElementById('g-tipo-melhoria').value;
+  DATA.geral.evMeses = document.getElementById('g-ev-meses').value;
+  DATA.geral.evAbertas = document.getElementById('g-ev-abertas').value;
+  DATA.geral.evConcluidas = document.getElementById('g-ev-concluidas').value;
+  DATA.geral.hhMeses = document.getElementById('g-hh-meses').value;
+  DATA.geral.hhPrev = document.getElementById('g-hh-prev').value;
+  DATA.geral.hhReal = document.getElementById('g-hh-real').value;
+  renderDashboard(); buildCharts(); showToast('Dashboard atualizado!');
+}
+function salvarOS() { renderOS(); showToast('Ordens de Serviço atualizadas!'); }
+function salvarEq() { renderEquipamentos(); showToast('Equipamentos atualizados!'); }
+function salvarKPI() { renderKPI(); showToast('KPIs atualizados!'); }
+function salvarCusto() { renderCustos(); buildCharts(); showToast('Custos atualizados!'); }
+function salvarEst() { renderEstoque(); showToast('Estoque atualizado!'); }
+function salvarPrev() { renderPreventivo(); showToast('Plano Preventivo atualizado!'); }
+
+/* ═══ ADD ROWS ═══ */
+function addOS() {
+  DATA.os.push({num:'OS-2025-XXX',tipo:'Corretiva',prioridade:'Média',equip:'',tag:'',area:'',exec:'',espec:'',hhPrev:0,hhReal:0,status:'aguardando'});
+  renderAdminOS();
+}
+function addEq() {
+  DATA.equipamentos.push({tag:'TAG-XX',desc:'',area:'',fab:'',modelo:'',ano:'2024',criticidade:'Média',custo:'0',status:'Operando'});
+  renderAdminEq();
+}
+function addCusto() {
+  DATA.custos.push({os:'OS-XXXX',equip:'',area:'',tipo:'Corretiva',mo:0,mat:0,terc:0,outros:0,orc:0});
+  renderAdminCusto();
+}
+function addEst() {
+  DATA.estoque.push({cod:'MAT-XXX',desc:'',cat:'',un:'Pç',qtd:0,min:1,max:10,vlr:0,forn:'',lead:0});
+  renderAdminEst();
+}
+function addPrev() {
+  DATA.preventivo.push({equip:'',tag:'',freq:'Mensal',meses:Array(12).fill('')});
+  renderAdminPrev();
+}
+
+/* ═══ REMOVE ROWS ═══ */
+function removeOS(i) { DATA.os.splice(i,1); renderAdminOS(); }
+function removeEq(i) { DATA.equipamentos.splice(i,1); renderAdminEq(); }
+function removeCusto(i) { DATA.custos.splice(i,1); renderAdminCusto(); }
+function removeEst(i) { DATA.estoque.splice(i,1); renderAdminEst(); }
+function removePrev(i) { DATA.preventivo.splice(i,1); renderAdminPrev(); }
+
+/* ═══ NAVIGATION ═══ */
+const panelTitles = {
+  dashboard:'Dashboard Executivo', os:'Ordens de Serviço', kpi:'Indicadores KPI',
+  equipamentos:'Cadastro de Equipamentos', preventivo:'Plano Preventivo 2026',
+  custos:'Controle de Custos', estoque:'Controle de Estoque', admin:'Editar Dados'
+};
+
+function switchPanel(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  const panel = document.getElementById('panel-' + id);
+  if (panel) panel.classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('topbar-title').textContent = panelTitles[id] || id;
+  if(id==='admin') {
+    fillAdminGeral();
+    renderAdminOS();
+    renderAdminEq();
+    renderAdminKPI();
+    renderAdminCusto();
+    renderAdminEst();
+    renderAdminPrev();
+  }
+}
+
+function switchAdminTab(id, btn) {
+  document.querySelectorAll('.admin-tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.admin-section').forEach(s=>s.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('admin-'+id).classList.add('active');
+}
+
+function filterOS(btn, status) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('#osTable tbody tr').forEach(tr => {
+    tr.style.display = (status === 'all' || tr.dataset.status === status) ? '' : 'none';
+  });
+}
+
+/* ═══ INIT ═══ */
+renderDashboard();
+renderOS();
+renderEquipamentos();
+renderKPI();
+renderCustos();
+renderEstoque();
+renderPreventivo();
+buildCharts();
+</script>
+</body>
+</html>
